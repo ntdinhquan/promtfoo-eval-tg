@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Run with: promptfoo eval -c promptfooconfig.trip-planner.yaml
+
+description: "Trip planner eval"
+
+prompts:
+  - file://prompt.json
+
+providers:
+  # --- Case 2: Trip Planner — strict JSON schema + conditional logic, larger/reasoning models ---
+  
+  - id: "openai:responses:google.gemma-4-31b"
+    label: "gemma-4-31b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+      max_output_tokens: 4096
+      omitDefaults: true
+
+
+
+  # - id: "bedrock:converse:deepseek.v3.2"
+  #   label: "deepseek-v3.2"
+  #   config:
+  #     region: "us-west-2"
+  #     maxTokens: 4096
+
+  # # Needs AWS_BEARER_TOKEN_BEDROCK set in .env (same Bedrock API key value
+  # # as OPENAI_API_KEY works for this) - Converse path, not Mantle gateway.
+  # - id: "bedrock:converse:moonshotai.kimi-k2.5"
+  #   label: "kimi-k2.5"
+  #   config:
+  #     region: "us-west-2"
+  #     maxTokens: 4096
+
+  # # Vendor prefix is "moonshot" (no "ai"), unlike kimi-k2.5's "moonshotai" -
+  # # confirmed via `aws bedrock list-foundation-models`.
+  # - id: "bedrock:converse:moonshot.kimi-k2-thinking"
+  #   label: "kimi-k2-thinking"
+  #   config:
+  #     region: "us-west-2"
+  #     maxTokens: 4096
+
+  # - id: "bedrock:converse:qwen.qwen3-coder-480b-a35b-v1:0"
+  #   label: "qwen3-coder-480b-a35b"
+  #   config:
+  #     region: "us-west-2"
+  #     maxTokens: 4096
+
+  # - id: "openai:responses:openai.gpt-oss-120b"
+  #   label: "gpt-oss-120b"
+  #   config:
+  #     apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+  #     max_output_tokens: 4096
+  #     reasoning:
+  #       effort: "low"
+
+  # # Grok 4.3 uses the openai/v1/responses path, not v1/responses like the
+  # # gpt-oss models - hence the separate apiBaseUrl env var. omitDefaults stops
+  # # promptfoo injecting a default temperature=0 that some models reject.
+  # - id: "openai:responses:xai.grok-4.3"
+  #   label: "grok-4.3"
+  #   config:
+  #     apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+  #     max_output_tokens: 4096
+  #     omitDefaults: true
+
+# llm-rubric assertions need a grading model. OPENAI_API_KEY here is a
+# Bedrock Mantle key, not a real OpenAI key, so the default grader (which
+# calls api.openai.com) would fail — point it at our own Bedrock provider.
+defaultTest:
+  options:
+    provider:
+      id: "openai:responses:openai.gpt-oss-120b"
+      config:
+        apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+        max_output_tokens: 4096
+        reasoning:
+          effort: "low"
+
+tests:
+  - file://tests-trip-planner.csv

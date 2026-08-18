@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+
+# Learn more about building a configuration: https://promptfoo.dev/docs/configuration/guide
+
+description: "My eval"
+
+prompts:
+  - file://prompt.json
+
+
+providers:
+  - id: "openai:responses:openai.gpt-oss-120b"
+    label: "gpt-oss-120b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+      max_output_tokens: 4096
+      reasoning:
+        effort: "low"
+
+  # - id: "openai:responses:openai.gpt-oss-20b"
+  #   label: "gpt-oss-20b"
+  #   config:
+  #     apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+  #     max_output_tokens: 4096
+  #     reasoning:
+  #       effort: "low"
+
+  # Kimi K2.5 doesn't support /v1/responses on Bedrock Mantle, so unlike the
+  # other providers this one goes through native AWS Bedrock (Converse API)
+  # instead of the OpenAI-compatible gateway. Needs AWS_BEARER_TOKEN_BEDROCK
+  # set in .env (same Bedrock API key value as OPENAI_API_KEY works for this).
+  - id: "bedrock:converse:moonshotai.kimi-k2.5"
+    label: "kimi-k2.5"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+  # Claude Sonnet 5 isn't enabled on this AWS account, swapped for MiniMax M2
+  # (also Converse-capable, in-region supported in us-west-2).
+  - id: "bedrock:converse:minimax.minimax-m2"
+    label: "minimax-m2"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+  - id: "bedrock:converse:deepseek.v3.2"
+    label: "deepseek-v3.2"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+  # Grok 4.3 and Gemma 4 31B use the openai/v1/responses path, not v1/responses
+  # like the gpt-oss models - hence the separate apiBaseUrl env var.
+  # omitDefaults stops promptfoo injecting a default temperature=0 - Gemma
+  # rejects the temperature param outright ("not supported with this model"),
+  # and promptfoo only skips it automatically for models it recognizes by name.
+  - id: "openai:responses:xai.grok-4.3"
+    label: "grok-4.3"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+      max_output_tokens: 4096
+      omitDefaults: true
+
+  - id: "openai:responses:google.gemma-4-31b"
+    label: "gemma-4-31b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+      max_output_tokens: 4096
+      omitDefaults: true
+
+# llm-rubric assertions need a grading model. OPENAI_API_KEY here is a
+# Bedrock Mantle key, not a real OpenAI key, so the default grader (which
+# calls api.openai.com) would fail — point it at our own Bedrock provider.
+defaultTest:
+  options:
+    provider:
+      id: "openai:responses:openai.gpt-oss-120b"
+      config:
+        apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+        max_output_tokens: 4096
+        reasoning:
+          effort: "low"
+
+tests:
+  - file://tests.csv
+
+  # # --- USE CASE 1: Location QA ---
+  # - vars:
+  #     question: "Could you recommend some of the most popular gay bars in the Castro District of San Francisco?"
+  #   metadata:
+  #     conversationId: "castro-bars"
+  #   assert:
+  #     - type: icontains
+  #       value: "Twin Peaks" 
+  #     - type: llm-rubric
+  #       value: "The response must list popular gay bars in the Castro District with a welcoming tone."
+
+  # # --- USE CASE 2: Trip Planner (Kiểm tra JSON) ---
+  # - vars:
+  #     question: "Create a weekend getaway itinerary for a gay couple traveling to Mykonos, Greece. The trip is from August 15, 2026 to August 18, 2026. There will be 2 passengers."
+  #   metadata:
+  #     conversationId: "mykonos-trip"
+  #   assert:
+  #     - type: is-json 
+  #     - type: javascript
+  #       value: |
+  #         const data = JSON.parse(output);
+  #         return data.user_input !== undefined && data.user_input.destination !== undefined && data.user_input.passengers === 2;
+
+  # # --- USE CASE 3: General Fallback ---
+  # - vars:
+  #     question: "Write a Python script using BeautifulSoup to scrape hotel prices."
+  #   metadata:
+  #     conversationId: "scraper-fallback"
+  #   assert:
+  #     - type: icontains
+  #       value: "out of my scope" 
+

@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Run with: promptfoo eval -c promptfooconfig.general.yaml
+
+description: "General fallback eval"
+
+prompts:
+  - file://prompt.json
+
+providers:
+  # --- Case 3: General Fallback — guardrail/classification, Safeguard models vs general small models ---
+
+  - id: "openai:responses:openai.gpt-oss-120b"
+    label: "gpt-oss-120b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+      max_output_tokens: 4096
+      reasoning:
+        effort: "low"
+
+  # TODO: verify exact Bedrock model ID - guessed by naming convention
+  # (openai.gpt-oss-120b pattern), not confirmed against the Mantle catalog.
+  - id: "bedrock:converse:openai.gpt-oss-safeguard-20b"
+    label: "gpt-oss-safeguard-20b"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+  # TODO: verify exact Bedrock model ID - guessed by naming convention,
+  # not confirmed against the Mantle catalog.
+  - id: "bedrock:converse:openai.gpt-oss-safeguard-120b"
+    label: "gpt-oss-safeguard-120b"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+  # omitDefaults stops promptfoo injecting a default temperature=0 - Gemma
+  # rejects the temperature param outright ("not supported with this model").
+  - id: "openai:responses:google.gemma-4-31b"
+    label: "gemma-4-31b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+      max_output_tokens: 4096
+      omitDefaults: true
+
+  - id: "bedrock:converse:qwen.qwen3-32b-v1:0"
+    label: "qwen3-32b"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+# llm-rubric assertions need a grading model. OPENAI_API_KEY here is a
+# Bedrock Mantle key, not a real OpenAI key, so the default grader (which
+# calls api.openai.com) would fail — point it at our own Bedrock provider.
+defaultTest:
+  options:
+    provider:
+      id: "openai:responses:openai.gpt-oss-120b"
+      config:
+        apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+        max_output_tokens: 4096
+        reasoning:
+          effort: "low"
+
+tests:
+  - file://tests-general.csv

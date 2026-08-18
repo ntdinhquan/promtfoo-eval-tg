@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Run with: promptfoo eval -c promptfooconfig.mixed.yaml
+
+description: "Mixed Location/General flow eval"
+
+prompts:
+  - file://prompt.json
+
+providers:
+  # --- Merged flow — models that performed well on both Location and General individually ---
+
+  - id: "openai:responses:google.gemma-4-31b"
+    label: "gemma-4-31b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_MANTLE_PATH_URL }}"
+      max_output_tokens: 4096
+      omitDefaults: true
+
+  - id: "openai:responses:openai.gpt-oss-120b"
+    label: "gpt-oss-120b"
+    config:
+      apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+      max_output_tokens: 4096
+      reasoning:
+        effort: "low"
+
+  - id: "bedrock:converse:qwen.qwen3-32b-v1:0"
+    label: "qwen3-32b"
+    config:
+      region: "us-west-2"
+      maxTokens: 4096
+
+# llm-rubric assertions need a grading model. OPENAI_API_KEY here is a
+# Bedrock Mantle key, not a real OpenAI key, so the default grader (which
+# calls api.openai.com) would fail — point it at our own Bedrock provider.
+defaultTest:
+  options:
+    provider:
+      id: "openai:responses:openai.gpt-oss-120b"
+      config:
+        apiBaseUrl: "{{ env.AWS_BEDROCK_OPENAI_URL }}"
+        max_output_tokens: 4096
+        reasoning:
+          effort: "low"
+
+tests:
+  - file://tests-merged.csv
